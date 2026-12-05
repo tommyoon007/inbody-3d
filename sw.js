@@ -1,9 +1,14 @@
-const CACHE = 'inbody3d-v11';
+const CACHE = 'inbody3d-v12';
 const IMG = [
   './assets/body-current.webp',
   './assets/body-goal.webp',
   './assets/icon-192.png',
   './assets/icon-512.png',
+  './assets/moves/walk.webp',
+  './assets/moves/postmeal.webp',
+  './assets/moves/incline.webp',
+  './assets/moves/bike.webp',
+  './assets/moves/stairs.webp',
 ];
 
 self.addEventListener('install', e => {
@@ -29,7 +34,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
 
   // 이미지는 캐시 우선 (변경 시 CACHE 버전을 올립니다)
-  if (/\.(png|jpg|jpeg|webp|svg|ico)$/.test(url.pathname)) {
+  if (/\.(png|jpg|jpeg|webp|svg|ico|mp4|webm)$/.test(url.pathname)) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(req, copy));

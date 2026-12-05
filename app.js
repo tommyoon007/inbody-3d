@@ -1,7 +1,7 @@
 /* =========================================================
    1. 데이터
    ========================================================= */
-import { MOVES } from './moves.js?v=71';
+import { MOVES, moveArt } from './moves.js?v=72';
 
 const HEIGHT_CM = 176;
 const STORE_KEY = 'inbody3d.records.v1';
@@ -242,7 +242,7 @@ function moveTiles(moves) {
         <span class="move-zoom" aria-hidden="true">
           <svg viewBox="0 0 16 16" fill="none" stroke="rgba(46,230,168,0.95)" stroke-width="1.7" stroke-linecap="round"><circle cx="6.6" cy="6.6" r="4.3"/><path d="M9.9 9.9l3.5 3.5"/></svg>
         </span>
-        <div class="move-art">${MOVES[mv.id] || ''}</div>
+        <div class="move-art">${moveArt(mv.id)}</div>
         <div class="move-name">${mv.name}</div>
         ${mv.reps ? `<div class="move-reps">${mv.reps}</div>` : ''}
       </div>`).join('')}</div>`;
@@ -794,7 +794,7 @@ function initMoveGuide() {
   const open = tile => {
     const id = tile.dataset.move;
     const name = tile.dataset.name || id;
-    art.innerHTML = MOVES[id] || '';
+    art.innerHTML = moveArt(id);
     title.textContent = name;
     const repsText = tile.dataset.reps || '';
     reps.textContent = repsText;

@@ -367,4 +367,23 @@ const MOVES = {
   ),
 };
 
-export { MOVES };
+/* =========================================================
+   지브리풍 수채화 루프 영상 (2026-12-05 1차 5종)
+   - 같은 인물·같은 화풍의 정지 그림을 Google Flow(Veo 3.1 Lite)로
+     8초 무한루프 MP4로 만든 것. 아직 없는 운동은 기존 SVG를 그대로 씁니다.
+   - poster(webp)는 영상 로딩 전/자동재생 차단 시 보여 주는 정지 그림입니다.
+   ========================================================= */
+const VIDEO_MOVES = {
+  walk: 'assets/moves/walk.mp4',
+  postmeal: 'assets/moves/postmeal.mp4',
+  incline: 'assets/moves/incline.mp4',
+  bike: 'assets/moves/bike.mp4',
+  stairs: 'assets/moves/stairs.mp4',
+};
+
+const moveArt = id => VIDEO_MOVES[id]
+  ? `<video class="mv-vid" src="${VIDEO_MOVES[id]}" poster="assets/moves/${id}.webp" ` +
+    `autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>`
+  : (MOVES[id] || '');
+
+export { MOVES, VIDEO_MOVES, moveArt };
