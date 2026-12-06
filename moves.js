@@ -379,6 +379,11 @@ const VIDEO_MOVES = {
   incline: 'assets/moves/incline.mp4',
   bike: 'assets/moves/bike.mp4',
   stairs: 'assets/moves/stairs.mp4',
+  squat: 'assets/moves/squat.mp4',
+  legpress: 'assets/moves/legpress.mp4',
+  lunge: 'assets/moves/lunge.mp4',
+  pulldown: 'assets/moves/pulldown.mp4',
+  row: 'assets/moves/row.mp4',
 };
 
 const moveArt = id => VIDEO_MOVES[id]
