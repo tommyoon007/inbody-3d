@@ -352,14 +352,17 @@ const MOVES = {
   /* 힙 브릿지 — 누워서 엉덩이를 들어 올렸다 내리기 (둔근·허리 보호) */
   bridge: svg(
     grp('glow', glow(31, 50, 8, 5)) +
-      head(12, 56, 4.5) +
+      head(12, 55, 5.4) +
       grp('br-body',
-        `<path d="M17 57L31 50" ${INK}/>` +
+        `<path d="M16 57L19 58" ${INK2}/>` +
         grp('br-hip',
-          `<path d="M31 50L44 42" ${INK}/>` +
-          grp('br-shin', `<path d="M44 42L50 58" ${INK}/><path d="M50 58L58 59" ${INK}/>`)) +
-        `<path d="M18 58L28 60" ${INK2}/>`) +
-      grp('arw arw-u', arrowU(31, 40, 8)),
+          `<path d="M19 58L31 48" ${INK}/>` +
+          `<path d="M31 48L43 39" ${INK}/>` +
+          grp('br-shin', `<path d="M43 39L48 58" ${INK}/><path d="M48 58L57 58" ${INK}/>`)) +
+        `<path d="M21 59L29 61" ${INK2}/>` +
+        `<path d="M31 51L40 44" ${INK2}/>` +
+        `<path d="M40 44L45 58" ${INK2}/>`) +
+      grp('arw arw-u', arrowU(31, 35, 9)),
     62,
     'mv-bridge'
   ),

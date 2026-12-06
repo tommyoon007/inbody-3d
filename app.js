@@ -176,7 +176,7 @@ const MOVE_LIB = [
   {
     id: 'postmeal', name: '식후 산책', reps: '식후 10~15분', grp: 'abs', base: 0.18, tag: '내장지방·혈당',
     fit: c => 0.40 * c.F + 0.80 * c.C + 0.20 * c.visA,
-    why: c => `내장지방 <b>${fmt(c.vis, 0)}레벨</b> · 복부지방률 <b>${fmt(c.waist, 2)}</b> — 식후 걷기가 혈당 급등과 내장지방을 가장 먼저 눌러 줍니다.`,
+    why: c => `내장지방 <b>${fmt(c.vis, 0)}레벨</b> · 복부지방률 <b>${fmt(c.waist, 2)}</b> — ${c.vis >= 9 ? '식후 걷기가 혈당 급등과 내장지방을 가장 먼저 눌러 줍니다.' : '식후 혈당을 완만하게 다스리는 보조 수단입니다.'}`,
   },
   {
     id: 'incline', name: '인클라인 트레드밀', reps: '경사 8~12% · 30분', grp: 'abs', base: 0.20, tag: '체지방·하체',
@@ -240,12 +240,12 @@ const MOVE_LIB = [
   {
     id: 'pushup', name: '푸시업', reps: '주 2회', grp: 'upper', base: 0.12, tag: '가슴·코어',
     fit: c => 0.52 * c.M + 0.08 * c.F + 0.26 * c.armDef,
-    why: () => '상체 근력은 뒤 순위 — 가슴·삼두를 집에서 무게 없이 보강합니다.',
+    why: () => '가슴·삼두를 집에서 무게 없이 보강합니다.',
   },
   {
     id: 'shoulderpress', name: '숄더프레스', reps: '주 2회', grp: 'upper', base: 0.14, tag: '어깨 근력',
     fit: c => 0.58 * c.M + 0.06 * c.F + 0.26 * c.armDef,
-    why: () => '어깨 근력은 뒤 순위 — 굽은 어깨·거북목을 막는 보조 운동입니다.',
+    why: () => '어깨 근력을 보조로 채워 굽은 어깨·거북목을 막습니다.',
   },
   {
     id: 'carry', name: '파머스 워크', reps: '20m × 4회', grp: 'upper', base: 0.23, tag: '악력·코어·전신',
