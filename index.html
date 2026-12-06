@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="stylesheet" href="styles.css?v=72" />
+<link rel="stylesheet" href="styles.css?v=74" />
 </head>
 <body>
 <div class="app">
@@ -71,10 +71,17 @@
             <h2>🎯 맞춤 운동 순위 · 19종</h2>
             <span class="muted" id="tips-for"></span>
           </div>
+          <div class="week-block">
+            <div class="week-head">
+              <h3>📅 요일별 추천 운동</h3>
+              <span class="muted" id="week-caption"></span>
+            </div>
+            <div class="day-tabs" id="day-tabs" role="tablist" aria-label="요일별 추천 운동"></div>
+            <div class="day-panel" id="day-panel" role="tabpanel"></div>
+          </div>
           <p class="rank-lead" id="tips-lead"></p>
           <div class="rank-list" id="tips-list"></div>
           <div id="tips-notes"></div>
-          <div class="week" id="week-plan"></div>
         </div>
       </div>
     </section>
@@ -181,6 +188,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="app.js?v=73"></script>
+<script type="module" src="app.js?v=74"></script>
 </body>
 </html>

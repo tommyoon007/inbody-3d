@@ -1,7 +1,7 @@
 /* =========================================================
    1. 데이터
    ========================================================= */
-import { MOVES, moveArt } from './moves.js?v=73';
+import { MOVES, moveArt } from './moves.js?v=74';
 
 const HEIGHT_CM = 176;
 const STORE_KEY = 'inbody3d.records.v1';
@@ -13,6 +13,7 @@ const state = {
   records: [],
   index: 1,          // currently displayed record (float while morphing)
   playing: false,
+  day: null,          // 요일 탭 선택 (null = 오늘)
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -374,6 +375,7 @@ function prevRecordOf(r) {
 }
 
 let tipsKey = null;
+let weekData = null;   // 요일 탭이 다시 그릴 때 쓰는 최신 순위·기록
 
 function rankItem(mv, i, prevRank) {
   const n = i + 1;
@@ -432,9 +434,134 @@ function renderTips(r) {
   $('#tips-notes').innerHTML = `<ul class="tip-notes">${(AREA_NOTES[topGrp] || [])
     .map(n => `<li>${n}</li>`).join('')}</ul>`;
 
+  weekData = { ranked, maintain, r };
+  renderWeek();
+}
+
+/* ---------- 요일별 추천 운동 (월~일 탭 메뉴 · 오늘 기본 선택) ---------- */
+const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+const WEEK_SEQ = [1, 2, 3, 4, 5, 6, 0];          // 탭 순서: 월 → 일
+const CARDIO_IDS = ['walk', 'postmeal', 'incline', 'bike'];
+const KIND_SHORT = { strength: '근력', cardio: '유산소', walk: '걷기', rest: '휴식' };
+const KIND_BADGE = { strength: '근력', cardio: '유산소', walk: '걷기', rest: '회복' };
+
+function buildWeek(ranked, maintain) {
   const areas = [...new Set(ranked.slice(0, 4).map(x => x.grp))];
-  $('#week-plan').innerHTML = buildWeek(areas, maintain)
-    .map(w => `<span class="${w.k}"><b>${w.d}</b>${w.t}</span>`).join('');
+  const has = id => areas.includes(id);
+  let plan;
+  if (maintain) {
+    plan = [
+      { t: '전신 근력 A', k: 'strength' },
+      { t: '유산소 25분', k: 'cardio' },
+      { t: '전신 근력 B', k: 'strength' },
+      { t: '가벼운 걷기', k: 'walk' },
+      { t: '유산소 인터벌', k: 'cardio' },
+      { t: '근력·코어', k: 'strength' },
+      { t: '휴식', k: 'rest' },
+    ];
+  } else {
+    plan = [
+      has('lower') || has('full') ? { t: '하체 근력', k: 'strength' } : { t: '전신 근력', k: 'strength' },
+      has('abs') ? { t: '유산소 40분', k: 'cardio' } : { t: '걷기 40분', k: 'walk' },
+      has('upper') ? { t: '상체·코어', k: 'strength' } : { t: '코어 서킷', k: 'strength' },
+      has('abs') ? { t: '유산소 30분', k: 'cardio' } : { t: '가벼운 걷기', k: 'walk' },
+      has('lower') || has('full') ? { t: '하체·코어', k: 'strength' } : { t: '전신 근력', k: 'strength' },
+      { t: '걷기 60분', k: 'walk' },
+      { t: '휴식', k: 'rest' },
+    ];
+  }
+  return plan.map((p, i) => ({ i: WEEK_SEQ[i], d: DAY_NAMES[WEEK_SEQ[i]], ...p }));
+}
+
+/* 그 날 종류에 맞는 '지금 수치 기준' 상위 운동 3종 (순위 카드의 전체 순위 번호와 함께) */
+function dayMoves(ranked, plan) {
+  const rankNo = new Map(ranked.map((m, i) => [m.id, i + 1]));
+  let pool;
+  if (plan.k === 'rest') {
+    pool = ranked.filter(m => ['postmeal', 'walk', 'stairs'].includes(m.id));
+  } else if (plan.k === 'cardio' || plan.k === 'walk') {
+    pool = ranked.filter(m => CARDIO_IDS.includes(m.id) || m.id === 'stairs');
+  } else {
+    const t = plan.t;
+    let groups;
+    if (t.includes('상체')) groups = t.includes('하체') ? ['lower', 'upper', 'abs'] : ['upper', 'abs'];
+    else if (t.includes('하체')) groups = ['lower', 'abs'];
+    else if (t.includes('코어')) groups = ['abs', 'upper', 'lower'];
+    else groups = ['full', 'lower', 'upper', 'abs'];
+    pool = ranked.filter(m => groups.includes(m.grp));
+    if (pool.length < 3) pool = [...pool, ...ranked.filter(m => !pool.includes(m))];
+  }
+  return pool.slice(0, 3).map(mv => ({ mv, n: rankNo.get(mv.id) }));
+}
+
+function renderWeek() {
+  if (!weekData) return;
+  const { ranked, maintain, r } = weekData;
+  const days = buildWeek(ranked, maintain);
+  const today = new Date().getDay();
+  const sel = days.find(x => x.i === state.day) || days.find(x => x.i === today) || days[0];
+
+  const cap = $('#week-caption');
+  if (cap) cap.textContent = `오늘 ${DAY_NAMES[today]}요일`;
+
+  const tabs = $('#day-tabs');
+  if (tabs) {
+    tabs.innerHTML = days.map(x => {
+      const on = x.i === sel.i;
+      const isToday = x.i === today;
+      return `<button type="button" class="day-tab${isToday ? ' is-today' : ''}${on ? ' on' : ''}" role="tab"
+        aria-selected="${on}" data-day="${x.i}" aria-label="${x.d}요일 ${x.t}${isToday ? ' (오늘)' : ''}">
+        ${x.d}<small>${isToday ? '오늘' : (KIND_SHORT[x.k] || '')}</small></button>`;
+    }).join('');
+    if (!tabs.dataset.ready) {
+      tabs.addEventListener('click', e => {
+        const b = e.target.closest('[data-day]');
+        if (!b) return;
+        state.day = Number(b.dataset.day);
+        renderWeek();
+      });
+      tabs.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        const b = e.target.closest('[data-day]');
+        if (!b) return;
+        e.preventDefault();
+        const order = WEEK_SEQ;
+        const at = order.indexOf(Number(b.dataset.day));
+        const next = order[(at + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
+        state.day = next;
+        renderWeek();
+        const nb = tabs.querySelector(`[data-day="${next}"]`);
+        if (nb) nb.focus();
+      });
+      tabs.dataset.ready = '1';
+    }
+  }
+
+  const panel = $('#day-panel');
+  if (!panel) return;
+  const moves = dayMoves(ranked, sel);
+  const badge = KIND_BADGE[sel.k] || '운동';
+  const note = sel.k === 'rest'
+    ? '회복일 — 상위 순위에서 가벼운 동작만 골랐습니다.'
+    : `${r.goal ? '목표 체형' : dateText(r)} 수치 기준 상위 ${moves.length}종 — 아래 순위 카드와 같은 순서입니다.`;
+  panel.className = `day-panel ${sel.k}`;
+  panel.innerHTML = `
+    <div class="dp-head">
+      <b>${sel.d}요일 · ${sel.t}${sel.i === today ? ' <em>오늘</em>' : ''}</b>
+      <span class="dp-badge">${badge}</span>
+    </div>
+    <div class="dp-list">${moves.map(({ mv, n }) => `
+      <div class="dp-move${n <= 3 ? ' n' + n : ''}" role="button" tabindex="0" data-move="${mv.id}" data-name="${mv.name}" data-reps="${mv.reps}"
+        aria-label="${n}순위 ${mv.name} — 동작 크게 보기">
+        <span class="dp-rank"><b>${n}</b>순위</span>
+        <div class="dp-body">
+          <div class="dp-name">${mv.name}</div>
+          <div class="dp-reps">${mv.reps}</div>
+        </div>
+        <span class="dp-tag">${mv.tag}</span>
+      </div>`).join('')}
+    </div>
+    <p class="dp-note">${note}</p>`;
 }
 
 function buildWeek(areas, maintain) {
@@ -938,13 +1065,13 @@ function initMoveGuide() {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { close(); return; }
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    const tile = e.target && e.target.closest ? e.target.closest('.move[data-move]') : null;
+    const tile = e.target && e.target.closest ? e.target.closest('.move[data-move], .dp-move[data-move]') : null;
     if (!tile) return;
     e.preventDefault();
     open(tile);
   });
   document.addEventListener('click', e => {
-    const tile = e.target && e.target.closest ? e.target.closest('.move[data-move]') : null;
+    const tile = e.target && e.target.closest ? e.target.closest('.move[data-move], .dp-move[data-move]') : null;
     if (tile) open(tile);
   });
 }
