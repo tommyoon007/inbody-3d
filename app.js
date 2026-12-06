@@ -1,7 +1,7 @@
 /* =========================================================
    1. 데이터
    ========================================================= */
-import { MOVES, moveArt } from './moves.js?v=74';
+import { MOVES, moveArt } from './moves.js?v=75';
 
 const HEIGHT_CM = 176;
 const STORE_KEY = 'inbody3d.records.v1';
