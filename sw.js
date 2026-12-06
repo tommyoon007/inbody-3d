@@ -1,4 +1,4 @@
-const CACHE = 'inbody3d-v17';
+const CACHE = 'inbody3d-v18';
 const IMG = [
   './assets/body-current.webp',
   './assets/body-goal.webp',

@@ -1,7 +1,7 @@
 /* =========================================================
    1. 데이터
    ========================================================= */
-import { MOVES, moveArt } from './moves.js?v=76';
+import { MOVES, moveArt } from './moves.js?v=77';
 
 const HEIGHT_CM = 176;
 const STORE_KEY = 'inbody3d.records.v1';
@@ -483,13 +483,16 @@ const MOVE_FAM = {
 };
 
 function dayIds(plan) {
+  const t = plan.t;
   if (plan.k === 'rest') return MOVE_FAM.light;
   if (plan.k === 'cardio' || plan.k === 'walk') return MOVE_FAM.cardio;
-  const t = plan.t;
-  if (t.includes('상체') && t.includes('하체')) return [...MOVE_FAM.lower, ...MOVE_FAM.upper, ...MOVE_FAM.core];
   if (t.includes('상체')) return [...MOVE_FAM.upper, ...MOVE_FAM.core];
-  if (t.includes('하체')) return [...MOVE_FAM.lower, ...MOVE_FAM.core];
-  if (t.includes('코어')) return [...MOVE_FAM.core, ...MOVE_FAM.lower, ...MOVE_FAM.upper];
+  if (t.includes('하체')) return t.includes('코어') ? [...MOVE_FAM.lower, ...MOVE_FAM.core] : MOVE_FAM.lower;
+  if (t.includes('코어')) {
+    return t.includes('근력')
+      ? [...MOVE_FAM.full, ...MOVE_FAM.core, ...MOVE_FAM.lower, ...MOVE_FAM.upper]
+      : MOVE_FAM.core;
+  }
   return [...MOVE_FAM.full, ...MOVE_FAM.lower, ...MOVE_FAM.upper, ...MOVE_FAM.core];
 }
 
@@ -499,9 +502,7 @@ function dayMoves(ranked, plan) {
   // 순위표 순서 그대로 → 그 날 종류 안에서 지금 수치 기준 상위 3종
   const pick = ranked.filter(m => ids.has(m.id)).slice(0, 3);
   if (pick.length < 3) {
-    const rest = ranked.filter(m => !pick.includes(m));
-    pick.push(...rest.slice(0, 3 - pick.length));
-    pick.sort((a, b) => rankNo.get(a.id) - rankNo.get(b.id));
+    pick.push(...ranked.filter(m => !pick.includes(m)).slice(0, 3 - pick.length));
   }
   return pick.map(mv => ({ mv, n: rankNo.get(mv.id) }));
 }
