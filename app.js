@@ -1,7 +1,7 @@
 /* =========================================================
    1. 데이터
    ========================================================= */
-import { MOVES, moveArt } from './moves.js?v=72';
+import { MOVES, moveArt } from './moves.js?v=73';
 
 const HEIGHT_CM = 176;
 const STORE_KEY = 'inbody3d.records.v1';
@@ -163,94 +163,137 @@ function renderStats() {
   renderTips(r);
 }
 
-/* ---------- 맞춤 운동 팁 ---------- */
-const TIPS = {
-  abs: {
-    title: '복부 · 내장지방 집중',
-    score: r =>
-      3 * clamp((visceralOf(r) - 8) / 4, 0, 1) +
-      2 * clamp((waistOf(r) - 0.90) / 0.12, 0, 1) +
-      1 * clamp((r.bodyFatPct - 20) / 12, 0, 1),
-    why: r =>
-      `복부지방률 <b>${fmt(waistOf(r), 2)}</b> · 내장지방 <b>${fmt(visceralOf(r), 0)}레벨</b> · 체지방률 <b>${fmt(r.bodyFatPct)}%</b><br>` +
-      '내장지방은 배 안쪽 장기 사이에 쌓여 혈압·혈당 문제로 가장 먼저 이어지는 지방입니다.',
-    moves: [
-      { id: 'walk', name: '빠르게 걷기', reps: '시속 6km · 30~45분' },
-      { id: 'incline', name: '인클라인 트레드밀', reps: '경사 8~12% · 30분' },
-      { id: 'bike', name: '실내자전거', reps: '30~45분' },
-      { id: 'postmeal', name: '식후 산책', reps: '식후 10~15분' },
-    ],
-    notes: [
-      '주 3~4회 중강도 유산소, 주 150~250분 누적이 목표',
-      '강도는 “숨이 차지만 대화는 가능한” 수준(RPE 5~6)',
-      '복부만 골라 빠지지는 않으므로 유산소 + 식사량 조절을 함께 (야식·음주 줄이기)',
-    ],
+/* ---------- 맞춤 운동 순위 (19종 · 데이터에 따라 실시간 재정렬) ---------- */
+/* 점수 = 지금 보고 있는 기록의 체지방·내장지방·복부·골격근 격차(0~1로 정규화) × 운동별 가중치
+   + 유지 국면에서도 순서가 흔들리지 않게 하는 작은 기본값(0.18배) */
+const MOVE_LIB = [
+  /* 유산소 · 코어 */
+  {
+    id: 'walk', name: '빠르게 걷기', reps: '시속 6km · 30~45분', grp: 'abs', base: 0.26, tag: '체지방·심폐',
+    fit: c => 1.00 * c.F + 0.10 * c.M + 0.05 * c.C,
+    why: c => `체지방률 <b>${fmt(c.bf)}%</b> · BMI <b>${fmt(c.bmi)}</b> — 30분 넘게 중강도로 걸으면 지방이 주 연료가 됩니다.`,
   },
-  lower: {
-    title: '하체 대근육 (기초대사량 끌어올리기)',
-    score: r =>
-      2.5 * clamp((42 - musclePct(r)) / 4, 0, 1) +
-      1.0 * clamp((r.bodyFatPct - 20) / 15, 0, 1) +
-      0.8 * clamp((bmiOf(r) - 24) / 5, 0, 1),
-    why: r =>
-      `골격근량 <b>${fmt(r.skeletalMuscle)}kg</b> · 골격근/체중 <b>${fmt(musclePct(r))}%</b>(표준 42~45%)` +
-      (r.bmr ? ` · 기초대사량 <b>${fmt(r.bmr, 0)}kcal</b>` : '') +
-      '<br>허벅지·엉덩이 같은 큰 근육을 쓰면 기초대사량이 올라 가만히 있어도 지방 연소가 빨라집니다.',
-    moves: [
-      { id: 'squat', name: '스쿼트', reps: '3세트 × 10~12회' },
-      { id: 'legpress', name: '레그프레스', reps: '3세트 × 12회' },
-      { id: 'lunge', name: '런지', reps: '2세트 × 10회 (양쪽)' },
-      { id: 'stairs', name: '계단·언덕 걷기', reps: '일상에 섞기' },
-    ],
-    notes: [
-      '주 2회 하체 근력, 세트 사이 60~90초 휴식',
-      '“마지막 2회가 힘든” 무게로 자세 우선',
-      '근육 손실 방지용 단백질 — 체중 1kg당 1.2~1.6g (하루 약 105~140g)',
-    ],
+  {
+    id: 'postmeal', name: '식후 산책', reps: '식후 10~15분', grp: 'abs', base: 0.18, tag: '내장지방·혈당',
+    fit: c => 0.40 * c.F + 0.80 * c.C + 0.20 * c.visA,
+    why: c => `내장지방 <b>${fmt(c.vis, 0)}레벨</b> · 복부지방률 <b>${fmt(c.waist, 2)}</b> — 식후 걷기가 혈당 급등과 내장지방을 가장 먼저 눌러 줍니다.`,
   },
-  upper: {
-    title: '상체 라인 & 코어',
-    score: r =>
-      2.2 * clamp((45 - musclePct(r)) / 6, 0, 1) +
-      0.5 * clamp((bmiOf(r) - 24) / 6, 0, 1),
-    why: r =>
-      `골격근/체중 <b>${fmt(musclePct(r))}%</b> · 인바디점수 <b>${scoreOf(r)}점</b><br>` +
-      '등·어깨를 키우면 허리가 상대적으로 좁아져 역삼각형 라인이 살고, 코어가 받쳐 주면 자세와 허리 부담이 줄어듭니다.',
-    moves: [
-      { id: 'pulldown', name: '랫풀다운', reps: '3세트 × 10회' },
-      { id: 'row', name: '시티드 로우', reps: '3세트 × 12회' },
-      { id: 'shoulderpress', name: '숄더프레스', reps: '주 2회' },
-      { id: 'pushup', name: '푸시업', reps: '주 2회' },
-      { id: 'plank', name: '플랭크', reps: '30~45초 × 3' },
-      { id: 'deadbug', name: '데드버그', reps: '10회 × 3' },
-    ],
-    notes: [
-      '어깨를 뒤로 모으는 자세를 의식하면 등 근육이 제대로 쓰입니다',
-    ],
+  {
+    id: 'incline', name: '인클라인 트레드밀', reps: '경사 8~12% · 30분', grp: 'abs', base: 0.20, tag: '체지방·하체',
+    fit: c => 0.85 * c.F + 0.25 * c.M,
+    why: c => `체지방률 <b>${fmt(c.bf)}%</b> · 골격근/체중 <b>${fmt(c.m)}%</b> — 경사 걷기는 무릎 부담을 줄이면서 하체·심폐를 함께 씁니다.`,
   },
+  {
+    id: 'bike', name: '실내자전거', reps: '30~45분', grp: 'abs', base: 0.24, tag: '저충격 유산소',
+    fit: c => 0.72 * c.F + 0.18 * c.M,
+    why: (c, r) => `체중 <b>${fmt(r.weight)}kg</b> — 관절 충격이 적어 체중이 실린 지금 오래 타기 좋습니다.`,
+  },
+  {
+    id: 'stairs', name: '계단·언덕 걷기', reps: '일상에 섞기', grp: 'lower', base: 0.16, tag: '하체·심폐',
+    fit: c => 0.50 * c.F + 0.60 * c.M,
+    why: (c, r) => `골격근량 <b>${fmt(r.skeletalMuscle)}kg</b>(목표 ${fmt(c.targetSM)}kg) — 계단은 하체 근력과 심폐를 동시에 씁니다.`,
+  },
+  {
+    id: 'calf', name: '카프 레이즈', reps: '15회 × 3세트', grp: 'lower', base: 0.20, tag: '종아리·혈당·순환',
+    fit: c => 0.45 * c.F + 0.30 * c.C + 0.20 * c.M + 0.20 * c.legDef,
+    why: c => `체지방률 <b>${fmt(c.bf)}%</b> · 복부지방률 <b>${fmt(c.waist, 2)}</b> — 종아리(가자미근)를 쓰면 식후 혈당과 다리 순환이 함께 좋아집니다.`,
+  },
+
+  /* 하체 · 둔근 */
+  {
+    id: 'squat', name: '스쿼트', reps: '3세트 × 10~12회', grp: 'lower', base: 0.28, tag: '하체 근력 보강',
+    fit: c => 0.95 * c.M + 0.25 * c.F + 0.30 * c.legDef,
+    why: c => `골격근/체중 <b>${fmt(c.m)}%</b>(표준 42~45%) — 큰 허벅지 근육이 기초대사량을 끌어올립니다.`,
+  },
+  {
+    id: 'legpress', name: '레그프레스', reps: '3세트 × 12회', grp: 'lower', base: 0.22, tag: '하체 근력·허리 안전',
+    fit: c => 0.88 * c.M + 0.20 * c.F + 0.28 * c.legDef,
+    why: (c, r) => `골격근 <b>${fmt(r.skeletalMuscle)}kg</b>${r.bmr ? ` · 기초대사량 <b>${fmt(r.bmr, 0)}kcal</b>` : ''} — 허리 부담 없이 하체에 무게를 싣습니다.`,
+  },
+  {
+    id: 'lunge', name: '런지', reps: '2세트 × 10회 (양쪽)', grp: 'lower', base: 0.20, tag: '하체 균형·힙',
+    fit: c => 0.78 * c.M + 0.22 * c.F + 0.30 * c.legDef,
+    why: c => `골격근/체중 <b>${fmt(c.m)}%</b> — 한 발씩 쓰면 엉덩이 근육과 균형이 같이 살아납니다.`,
+  },
+  {
+    id: 'bridge', name: '힙 브릿지', reps: '15회 × 3세트', grp: 'lower', base: 0.27, tag: '둔근·허리 보호',
+    fit: c => 0.55 * c.M + 0.60 * c.C + 0.25 * c.legDef + 0.10 * c.F,
+    why: c => `복부지방률 <b>${fmt(c.waist, 2)}</b> · 내장지방 <b>${fmt(c.vis, 0)}레벨</b> — 누워서 하는 동작이라 허리를 다치지 않고 엉덩이·코어를 함께 깨웁니다.`,
+  },
+
+  /* 상체 · 자세 */
+  {
+    id: 'pulldown', name: '랫풀다운', reps: '3세트 × 10회', grp: 'upper', base: 0.20, tag: '등·어깨 라인',
+    fit: c => 0.72 * c.M + 0.12 * c.F + 0.30 * c.armDef,
+    why: (c, r) => `인바디점수 <b>${scoreOf(r)}점</b> · 골격근/체중 <b>${fmt(c.m)}%</b> — 등 근육이 받쳐 줘야 허리 부담이 줄고 상체 라인이 섭니다.`,
+  },
+  {
+    id: 'row', name: '시티드 로우', reps: '3세트 × 12회', grp: 'upper', base: 0.22, tag: '자세·등 근육',
+    fit: c => 0.74 * c.M + 0.10 * c.F + 0.30 * c.armDef,
+    why: c => `골격근/체중 <b>${fmt(c.m)}%</b> — 날개뼈를 모으는 힘이 자세를 세우고 굽은 어깨를 폅니다.`,
+  },
+  {
+    id: 'pullapart', name: '밴드 풀 어파트', reps: '15회 × 3세트', grp: 'upper', base: 0.17, tag: '굽은 어깨·자세 교정',
+    fit: c => 0.42 * c.M + 0.30 * c.C + 0.30 * c.armDef,
+    why: c => `골격근/체중 <b>${fmt(c.m)}%</b> — 밴드 하나로 어깨 뒤쪽을 깨워 굽은 등을 펴는 보조 운동입니다.`,
+  },
+  {
+    id: 'pushup', name: '푸시업', reps: '주 2회', grp: 'upper', base: 0.12, tag: '가슴·코어',
+    fit: c => 0.52 * c.M + 0.08 * c.F + 0.26 * c.armDef,
+    why: () => '상체 근력은 뒤 순위 — 가슴·삼두를 집에서 무게 없이 보강합니다.',
+  },
+  {
+    id: 'shoulderpress', name: '숄더프레스', reps: '주 2회', grp: 'upper', base: 0.14, tag: '어깨 근력',
+    fit: c => 0.58 * c.M + 0.06 * c.F + 0.26 * c.armDef,
+    why: () => '어깨 근력은 뒤 순위 — 굽은 어깨·거북목을 막는 보조 운동입니다.',
+  },
+  {
+    id: 'carry', name: '파머스 워크', reps: '20m × 4회', grp: 'upper', base: 0.23, tag: '악력·코어·전신',
+    fit: c => 0.55 * c.M + 0.35 * c.C + 0.20 * c.F,
+    why: c => `골격근/체중 <b>${fmt(c.m)}%</b> · 복부지방률 <b>${fmt(c.waist, 2)}</b> — 무거운 것을 들고 걸으면 악력·코어·심폐를 한 번에 잡습니다.`,
+  },
+
+  /* 코어 */
+  {
+    id: 'plank', name: '플랭크', reps: '30~45초 × 3', grp: 'abs', base: 0.18, tag: '코어·자세',
+    fit: c => 0.85 * c.C + 0.25 * c.M + 0.25 * c.trunkDef,
+    why: c => `복부지방률 <b>${fmt(c.waist, 2)}</b> · 내장지방 <b>${fmt(c.vis, 0)}레벨</b> — 코어가 받쳐야 유산소·근력 자세가 버팁니다.`,
+  },
+  {
+    id: 'deadbug', name: '데드버그', reps: '10회 × 3', grp: 'abs', base: 0.14, tag: '허리 안전 코어',
+    fit: c => 0.80 * c.C + 0.20 * c.M + 0.25 * c.trunkDef,
+    why: c => `복부지방률 <b>${fmt(c.waist, 2)}</b> — 허리를 바닥에 붙여 코어를 안전하게 강화합니다.`,
+  },
+
+  /* 전신 */
+  {
+    id: 'fullbody', name: '전신 근력', reps: '주 3회 · 각 40분', grp: 'full', base: 0.30, tag: '전신·기초대사',
+    fit: c => 0.55 * c.M + 0.25 * c.F + 0.20 * c.C,
+    why: () => '전신 근육을 한 번에 — 근육 유지와 기초대사량에 가장 효율적입니다.',
+  },
+];
+
+const AREA_NOTES = {
+  abs: [
+    '주 3~4회 중강도 유산소로 주 150~250분 누적이 목표',
+    '강도는 “숨이 차지만 대화는 가능한” 수준(RPE 5~6)',
+    '복부만 골라 빠지지는 않으므로 식사량 조절(야식·음주)을 함께',
+  ],
+  lower: [
+    '주 2회 하체 근력, 세트 사이 60~90초 휴식',
+    '“마지막 2회가 힘든” 무게로 자세 우선',
+    '근육 손실 방지용 단백질 — 체중 1kg당 1.2~1.6g (하루 약 105~140g)',
+  ],
+  upper: [
+    '어깨를 뒤로 모으는 자세를 의식하면 등 근육이 제대로 쓰입니다',
+    '상체는 주 2회, 하체 운동한 날 다음날로 두면 회복이 좋습니다',
+  ],
+  full: [
+    '근력 운동과 유산소를 같은 날 할 때는 근력을 먼저, 유산소를 뒤에',
+    '단백질은 체중 1kg당 1.2~1.6g 유지, 수분 하루 2L',
+    '월 1회 인바디 재측정으로 체지방률 ±1% 안에서 관리',
+  ],
 };
-
-function musclePct(r) {
-  return (r.skeletalMuscle / r.weight) * 100;
-}
-
-let tipsKey = null;
-
-function moveTiles(moves) {
-  return `<div class="move-grid">${moves.map(mv => `
-      <div class="move" role="button" tabindex="0" data-move="${mv.id}" data-name="${mv.name}" data-reps="${mv.reps || ''}" aria-label="${mv.name} 동작 크게 보기">
-        <span class="move-zoom" aria-hidden="true">
-          <svg viewBox="0 0 16 16" fill="none" stroke="rgba(46,230,168,0.95)" stroke-width="1.7" stroke-linecap="round"><circle cx="6.6" cy="6.6" r="4.3"/><path d="M9.9 9.9l3.5 3.5"/></svg>
-        </span>
-        <div class="move-art">${moveArt(mv.id)}</div>
-        <div class="move-name">${mv.name}</div>
-        ${mv.reps ? `<div class="move-reps">${mv.reps}</div>` : ''}
-      </div>`).join('')}</div>`;
-}
-
-function moveNotes(notes) {
-  return `<ul class="tip-notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
-}
 
 /* ---------- 동작 가이드 모달 (큰 그림 + 쉬운 설명) ---------- */
 const MOVE_GUIDE = {
@@ -269,52 +312,128 @@ const MOVE_GUIDE = {
   plank: '팔꿈치와 발끝으로 몸을 일직선으로 받쳐요. 엉덩이가 올라가거나 처지지 않게, 숨은 계속 쉬어 주세요.',
   deadbug: '누워서 허리를 바닥에 붙이고 반대쪽 팔과 다리를 천천히 뻗어요. 허리가 뜨면 동작을 작게 줄이세요.',
   fullbody: '바벨을 어깨에 얹고 앉았다 일어나요. 자세가 흐트러지지 않는 무게만 쓰고 가슴을 편 채로 합니다.',
+  bridge: '누워서 무릎을 세우고, 발뒤꿈치로 바닥을 밀며 엉덩이를 들어 올려요. 허리를 꺾지 말고 엉덩이에 힘을 주고 1초 멈춥니다.',
+  calf: '발 앞부분을 계단 끝에 걸치고 뒤꿈치를 천천히 올렸다 내려요. 내려올 때 2초 동안 버티면 종아리와 순환에 더 좋습니다.',
+  pullapart: '밴드를 어깨너비로 잡고 가슴 앞에서 양옆으로 당겨요. 어깨가 올라가지 않게, 날개뼈를 모으는 느낌으로 합니다.',
+  carry: '무거운 물건을 양손에 들고 허리를 세운 채 짧게 걸어요. 팔이 늘어지지 않게 어깨를 뒤로 두고 배에 힘을 줍니다.',
 };
+
+function musclePct(r) {
+  return (r.skeletalMuscle / r.weight) * 100;
+}
+
+/* 부위별 근육(표준=100%)을 넣어 두면 그 부위 운동이 더 올라간다. 없으면 0(중립). */
+function ctxOf(r) {
+  const goal = state.records.find(x => x.goal);
+  const targetSM = goal && goal.skeletalMuscle ? goal.skeletalMuscle : 36;
+  const parts = r.muscleParts || {};
+  const def = v => (v == null ? 0 : clamp((100 - v) / 30, 0, 1));
+
+  const bf = r.bodyFatPct;
+  const vis = visceralOf(r);
+  const waist = waistOf(r);
+  const bmi = bmiOf(r);
+  const m = musclePct(r);
+
+  const fatA = clamp((bf - 18) / 12, 0, 1);      // 체지방률 18% 초과분
+  const visA = clamp((vis - 7) / 6, 0, 1);        // 내장지방 7레벨 초과분
+  const waistA = clamp((waist - 0.86) / 0.16, 0, 1); // 복부지방률 0.86 초과분
+  const bmiA = clamp((bmi - 24) / 5, 0, 1);       // BMI 24 초과분
+
+  const F = 0.40 * fatA + 0.28 * visA + 0.18 * waistA + 0.14 * bmiA;
+  const M = 0.70 * clamp((44 - m) / 9, 0, 1) + 0.30 * clamp((targetSM - r.skeletalMuscle) / 3, 0, 1);
+  const C = 0.50 * visA + 0.50 * waistA;
+
+  return {
+    bf, vis, waist, bmi, m, F, M, C, visA, waistA, fatA, bmiA, targetSM,
+    legDef: def(parts.leg), armDef: def(parts.arm), trunkDef: def(parts.trunk),
+  };
+}
+
+function rankMoves(r) {
+  const c = ctxOf(r);
+  return MOVE_LIB
+    .map(mv => ({ ...mv, c, r, fit: mv.fit(c) }))
+    .map(x => ({ ...x, s: x.fit + x.base * 0.18 }))
+    .sort((a, b) => b.s - a.s);
+}
+
+function rankOf(rec) {
+  const map = new Map();
+  rankMoves(rec).forEach((x, i) => map.set(x.id, i));
+  return map;
+}
+
+/* 바로 앞 측정 기록(순위 변동 표시용) */
+function prevRecordOf(r) {
+  if (r.goal) return null;
+  const i = state.records.findIndex(x => x === r);
+  if (i <= 0) return null;
+  const p = state.records[i - 1];
+  return p && !p.goal ? p : null;
+}
+
+let tipsKey = null;
+
+function rankItem(mv, i, prevRank) {
+  const n = i + 1;
+  const tier = n === 1 ? 'p1' : n === 2 ? 'p2' : n === 3 ? 'p3' : 'pN';
+  let delta = '';
+  if (prevRank && prevRank.has(mv.id)) {
+    const d = prevRank.get(mv.id) - i;   // 양수 = 순위 상승
+    if (d !== 0) delta = `<span class="rank-delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>`;
+  }
+  return `
+    <div class="move rank-item ${tier}" role="button" tabindex="0" data-move="${mv.id}" data-name="${mv.name}" data-reps="${mv.reps}" aria-label="${n}순위 ${mv.name} — 동작 크게 보기">
+      <div class="rank-no"><b>${n}</b><span>순위</span></div>
+      <div class="move-art rank-art">${moveArt(mv.id)}</div>
+      <div class="rank-body">
+        <div class="rank-head"><span class="move-name">${mv.name}</span>${delta}</div>
+        <div class="rank-line">
+          <span class="rank-badge">${n}순위${n === 1 ? ' · 맞춤 추천' : ''}</span>
+          <span class="rank-tag">${mv.tag}</span>
+        </div>
+        <div class="move-reps">${mv.reps}</div>
+        <p class="rank-why">${mv.why(mv.c, mv.r)}</p>
+      </div>
+      <span class="move-zoom" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="rgba(46,230,168,0.95)" stroke-width="1.7" stroke-linecap="round"><circle cx="6.6" cy="6.6" r="4.3"/><path d="M9.9 9.9l3.5 3.5"/></svg>
+      </span>
+    </div>`;
+}
 
 function renderTips(r) {
   if (r === tipsKey) return;
   tipsKey = r;
-  const ranked = Object.entries(TIPS)
-    .map(([id, lib]) => ({ id, lib, s: lib.score(r) }))
-    .sort((a, b) => b.s - a.s);
 
-  $('#tips-for').textContent = r.goal ? '목표 체형 기준' : `${dateText(r)} 기준`;
+  const ranked = rankMoves(r);
+  const c = ranked[0].c;
+  const maintain = !!r.goal || ranked[0].fit < 0.30;
+  const prev = prevRecordOf(r);
+  const prevRank = prev ? rankOf(prev) : null;
 
-  const maintain = r.goal || ranked[0].s < 1.6;
+  $('#tips-for').textContent = r.goal ? '목표 체형 기준 · 19종' : `${dateText(r)} 기준 · 19종`;
 
-  if (maintain) {
-    const why = r.goal
-      ? `목표 수치(체지방 <b>${fmt(r.bodyFatPct)}%</b> · 골격근 <b>${fmt(r.skeletalMuscle)}kg</b> · 점수 <b>${scoreOf(r)}점</b>)에 도달한 상태입니다.<br>이제는 줄이는 국면이 아니라 <b>지키고 다듬는</b> 국면 — 근육을 유지해야 요요 없이 체형이 남습니다.`
-      : `체지방률 <b>${fmt(r.bodyFatPct)}%</b> · 골격근 <b>${fmt(r.skeletalMuscle)}kg</b> — 큰 보완 부위는 없습니다.<br>지금 균형을 유지하면서 근육을 조금씩 더하는 것이 다음 단계입니다.`;
-    $('#tips-list').innerHTML = `
-      <div class="tip p0">
-        <div class="tip-top"><span class="tip-rank">${r.goal ? 'GOAL' : '유지'}</span><span class="tip-title">유지 · 강화 모드</span></div>
-        <p class="tip-why">${why}</p>
-        ${moveTiles([
-          { id: 'fullbody', name: '전신 근력', reps: '주 3회 · 각 40분' },
-          { id: 'bike', name: '유산소', reps: '주 2회 20~30분' },
-        ])}
-        ${moveNotes([
-          '근력 운동과 유산소를 같은 날 할 때는 근력을 먼저, 유산소를 뒤에',
-          '단백질은 체중 1kg당 1.2~1.6g 유지, 수분 하루 2L',
-          '월 1회 인바디 재측정으로 체지방률 ±1% 안에서 관리',
-        ])}
-      </div>`;
-    $('#week-plan').innerHTML = buildWeek([], true)
-      .map(w => `<span class="${w.k}"><b>${w.d}</b>${w.t}</span>`).join('');
-    return;
+  let lead;
+  if (r.goal) {
+    lead = `목표 수치(<b>체지방 ${fmt(r.bodyFatPct)}% · 골격근 ${fmt(r.skeletalMuscle)}kg</b>)에 닿은 상태 — 이제는 줄이는 국면이 아니라 <b>지키고 다듬는</b> 순서입니다.`;
+  } else if (maintain) {
+    lead = `지금은 <b>유지·강화</b> 국면 — 전신 근력과 하체를 앞세웠습니다. 기록을 추가하면 순위가 바로 다시 계산됩니다.`;
+  } else if (c.F >= c.M) {
+    lead = `<b>체지방 감량 국면</b> — 체지방 <b>${fmt(c.bf)}%</b> · 내장지방 <b>${fmt(c.vis, 0)}레벨</b> · 복부지방률 <b>${fmt(c.waist, 2)}</b>이라 유산소·코어를 앞세웠습니다.`;
+  } else {
+    lead = `<b>근육 보강 국면</b> — 골격근/체중 <b>${fmt(c.m)}%</b>(표준 42~45%)이라 하체·등 근력을 앞세웠습니다.`;
   }
+  $('#tips-lead').innerHTML = lead;
 
-  const top = ranked.slice(0, 3);
-  $('#tips-list').innerHTML = top.map((t, i) => `
-    <div class="tip p${i + 1}">
-      <div class="tip-top"><span class="tip-rank">${i + 1}순위</span><span class="tip-title">${t.lib.title}</span></div>
-      <p class="tip-why">${t.lib.why(r)}</p>
-      ${moveTiles(t.lib.moves)}
-      ${moveNotes(t.lib.notes)}
-    </div>`).join('');
+  $('#tips-list').innerHTML = ranked.map((mv, i) => rankItem(mv, i, prevRank)).join('');
 
-  $('#week-plan').innerHTML = buildWeek(top.map(t => t.id), false)
+  const topGrp = maintain ? 'full' : ranked[0].grp;
+  $('#tips-notes').innerHTML = `<ul class="tip-notes">${(AREA_NOTES[topGrp] || [])
+    .map(n => `<li>${n}</li>`).join('')}</ul>`;
+
+  const areas = [...new Set(ranked.slice(0, 4).map(x => x.grp))];
+  $('#week-plan').innerHTML = buildWeek(areas, maintain)
     .map(w => `<span class="${w.k}"><b>${w.d}</b>${w.t}</span>`).join('');
 }
 
@@ -334,11 +453,11 @@ function buildWeek(areas, maintain) {
     ];
   } else {
     plan = [
-      has('lower') ? { t: '하체 근력', k: 'strength' } : { t: '전신 근력', k: 'strength' },
+      has('lower') || has('full') ? { t: '하체 근력', k: 'strength' } : { t: '전신 근력', k: 'strength' },
       has('abs') ? { t: '유산소 40분', k: 'cardio' } : { t: '걷기 40분', k: '' },
       has('upper') ? { t: '상체·코어', k: 'strength' } : { t: '코어 서킷', k: 'strength' },
       has('abs') ? { t: '유산소 30분', k: 'cardio' } : { t: '가벼운 걷기', k: '' },
-      has('lower') ? { t: '하체·코어', k: 'strength' } : { t: '전신 근력', k: 'strength' },
+      has('lower') || has('full') ? { t: '하체·코어', k: 'strength' } : { t: '전신 근력', k: 'strength' },
       { t: '걷기 60분', k: 'cardio' },
       { t: '휴식', k: 'rest' },
     ];

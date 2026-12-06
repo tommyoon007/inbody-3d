@@ -347,6 +347,87 @@ const MOVES = {
     'mv-deadbug'
   ),
 
+  /* ================= 추가 4종 (2026-12-06) ================= */
+
+  /* 힙 브릿지 — 누워서 엉덩이를 들어 올렸다 내리기 (둔근·허리 보호) */
+  bridge: svg(
+    grp('glow', glow(31, 50, 8, 5)) +
+      head(12, 56, 4.5) +
+      grp('br-body',
+        `<path d="M17 57L31 50" ${INK}/>` +
+        grp('br-hip',
+          `<path d="M31 50L44 42" ${INK}/>` +
+          grp('br-shin', `<path d="M44 42L50 58" ${INK}/><path d="M50 58L58 59" ${INK}/>`)) +
+        `<path d="M18 58L28 60" ${INK2}/>`) +
+      grp('arw arw-u', arrowU(31, 40, 8)),
+    62,
+    'mv-bridge'
+  ),
+
+  /* 카프 레이즈 — 발끝으로 몸을 살짝 들어 올리기 (종아리·순환) */
+  calf: svg(
+    `<path d="M26 62H46" ${GEAR}/><path d="M26 62V66H46V62" ${THIN}/>` +
+      grp('glow', glow(36, 51, 6, 4)) +
+      grp(
+        'c-body',
+        head(36, 13, 5) +
+          `<path d="M36 18V40" ${INK}/>` +
+          grp('c-arm-a', `<path d="M36 25L43 34" ${INK2}/>`) +
+          grp('c-arm-b', `<path d="M35 25L28 34" ${INK2}/>`)
+      ) +
+      grp('c-leg-a',
+        `<path d="M36 40L33 54" ${INK}/>` +
+        grp('c-heel-a', `<path d="M33 54L38 60" ${INK}/><path d="M38 60L44 60" ${INK}/>`)) +
+      grp('c-leg-b',
+        `<path d="M36 40L39 54" ${INK2}/>` +
+        grp('c-heel-b', `<path d="M39 54L43 60" ${INK2}/><path d="M43 60L49 60" ${INK2}/>`)) +
+      grp('arw arw-u', arrowU(56, 46, 12)),
+    62,
+    'mv-calf'
+  ),
+
+  /* 밴드 풀 어파트 — 밴드를 가슴 앞에서 양옆으로 벌리기 (굽은 어깨·자세) */
+  pullapart: svg(
+    grp('glow', glow(20, 30, 4, 4) + glow(52, 30, 4, 4)) +
+      grp(
+        'a-body',
+        head(36, 14, 5) +
+          `<path d="M36 19V41" ${INK}/>` +
+          `<path d="M36 41L32 64" ${INK}/><path d="M36 41L41 64" ${INK}/>`
+      ) +
+      grp('a-arm-a', `<path d="M35 25L23 25" ${INK}/>` +
+        grp('a-fore-a', `<path d="M23 25L15 23" ${INK}/>`)) +
+      grp('a-arm-b', `<path d="M37 25L49 25" ${INK}/>` +
+        grp('a-fore-b', `<path d="M49 25L57 23" ${INK}/>`)) +
+      `<path class="a-band" d="M15 23Q36 16 57 23" fill="none" stroke="#2ee6a8" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4" opacity=".6"/>` +
+      grp('arw arw-l', arrowL(11, 33, 7)) +
+      grp('arw arw-r', arrowR(60, 33, 7)),
+    66,
+    'mv-pullapart'
+  ),
+
+  /* 파머스 워크 — 무거운 것을 양손에 들고 곧게 걷기 (악력·코어) */
+  carry: svg(
+    grp(
+      'k-body',
+      head(36, 14, 5) +
+        `<path d="M36 19V40" ${INK}/>` +
+        grp('k-arm-a', `<path d="M35 24L30 38" ${INK}/>`) +
+        grp('k-arm-b', `<path d="M37 24L42 38" ${INK2}/>`)
+    ) +
+      `<rect x="26.5" y="39" width="7" height="3.2" rx="1.2" fill="rgba(255,255,255,0.30)"/>` +
+      `<rect x="38.5" y="39" width="7" height="3.2" rx="1.2" fill="rgba(255,255,255,0.22)"/>` +
+      grp('k-leg-a',
+        `<path d="M36 40L42 50" ${INK}/>` +
+        grp('k-shin-a', `<path d="M42 50L44 62" ${INK}/><path d="M44 62L50 63" ${INK}/>`)) +
+      grp('k-leg-b',
+        `<path d="M36 40L29 51" ${INK2}/>` +
+        grp('k-shin-b', `<path d="M29 51L25 62" ${INK2}/><path d="M25 62L19 63" ${INK2}/>`)) +
+      grp('arw arw-r', arrowR(54, 30, 10)),
+    66,
+    'mv-carry'
+  ),
+
   /* 전신 근력 — 바벨을 얹고 앉았다 일어나기 */
   fullbody: svg(
     grp('glow', glow(34, 42, 5, 4) + glow(40, 42, 5, 4)) +

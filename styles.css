@@ -258,6 +258,54 @@ input[type="range"]::-moz-range-thumb {
 .tip li { font-size: 11.5px; line-height: 1.62; color: #c8d3e0; margin-bottom: 2px; }
 .tip li::marker { color: rgba(46,230,168,0.65); }
 
+/* ---------- 맞춤 운동 순위 (v72) ---------- */
+.rank-lead { margin: 0 0 9px; font-size: 11px; line-height: 1.55; color: #a9b7c8; }
+.rank-lead b { color: #dbe6f2; font-weight: 700; }
+.rank-list { display: grid; gap: 6px; }
+.move.rank-item {
+  flex-direction: row; align-items: center; text-align: left;
+  gap: 9px; padding: 8px 10px 8px 8px;
+  border-left: 3px solid rgba(155,170,190,0.25);
+}
+.move.rank-item.p1 { border-left-color: var(--mint); background: rgba(46,230,168,0.05); }
+.move.rank-item.p2 { border-left-color: var(--blue); }
+.move.rank-item.p3 { border-left-color: #ffc46b; }
+.rank-no { flex: 0 0 24px; display: grid; place-items: center; line-height: 1; }
+.rank-no b { font-size: 17px; font-weight: 800; color: #cdd9e6; letter-spacing: -0.6px; }
+.rank-no span { font-size: 8px; color: var(--muted); margin-top: 2px; }
+.rank-item.p1 .rank-no b { color: var(--mint); }
+.rank-item.p2 .rank-no b { color: var(--blue); }
+.rank-item.p3 .rank-no b { color: #ffc46b; }
+.move .rank-art { width: 54px; height: 54px; flex: 0 0 54px; }
+.rank-body { min-width: 0; flex: 1 1 auto; }
+.rank-head { display: flex; align-items: baseline; gap: 5px; }
+.rank-head .move-name { margin: 0; font-size: 12px; }
+.rank-delta { font-size: 9px; font-weight: 800; }
+.rank-delta.up { color: var(--mint); }
+.rank-delta.down { color: var(--coral); }
+.rank-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
+.rank-badge {
+  font-size: 8.5px; font-weight: 800; letter-spacing: .2px;
+  padding: 1.5px 5px; border-radius: 5px;
+  background: rgba(46,230,168,0.16); color: var(--mint);
+}
+.rank-item.p2 .rank-badge { background: rgba(106,169,255,0.16); color: var(--blue); }
+.rank-item.p3 .rank-badge { background: rgba(255,196,107,0.16); color: #ffc46b; }
+.rank-item.pN .rank-badge { background: rgba(155,170,190,0.12); color: #b9c6d6; }
+.rank-tag {
+  font-size: 8.5px; font-weight: 600; color: #9fb0c4;
+  padding: 1.5px 5px; border-radius: 5px;
+  border: 1px solid rgba(255,255,255,0.10);
+}
+.rank-why { margin: 3px 0 0; font-size: 9.5px; line-height: 1.45; color: #8fa0b3; }
+.rank-why b { color: #c3d1e0; font-weight: 700; }
+.rank-item .move-reps { margin-top: 1px; }
+.rank-item .move-zoom { top: 5px; right: 5px; }
+@media (max-width: 380px) {
+  .move .rank-art { width: 46px; height: 46px; flex-basis: 46px; }
+  .rank-no { flex-basis: 20px; }
+}
+
 .week { display: flex; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
 .week span {
   flex: 1 1 68px; min-width: 68px;
@@ -811,6 +859,52 @@ body.modal-open { overflow: hidden; }
 @keyframes dbLegA { from { transform: rotate(0deg); } to { transform: rotate(34deg); } }
 @keyframes dbShinA { from { transform: rotate(0deg); } to { transform: rotate(-32deg); } }
 @keyframes dbLegB { from { transform: rotate(0deg); } to { transform: rotate(-24deg); } }
+
+/* ---------- 힙 브릿지 · 카프 레이즈 · 풀 어파트 · 파머스 워크 (v72 신규 4종) ---------- */
+.mv-bridge .br-hip { transform-origin: 31px 50px; animation: brHip 2.8s ease-in-out infinite alternate; }
+.mv-bridge .br-shin { transform-origin: 44px 42px; animation: brShin 2.8s ease-in-out infinite alternate; }
+.mv-bridge .br-body { animation: brBody 2.8s ease-in-out infinite alternate; }
+@keyframes brHip { from { transform: rotate(0deg); } to { transform: rotate(-11deg); } }
+@keyframes brShin { from { transform: rotate(0deg); } to { transform: rotate(9deg); } }
+@keyframes brBody { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+
+.mv-calf .c-body { animation: calfBody 2.2s ease-in-out infinite alternate; }
+.mv-calf .c-leg-a { transform-origin: 36px 40px; animation: calfLegA 2.2s ease-in-out infinite alternate; }
+.mv-calf .c-heel-a { transform-origin: 33px 54px; animation: calfHeelA 2.2s ease-in-out infinite alternate; }
+.mv-calf .c-leg-b { transform-origin: 36px 40px; animation: calfLegB 2.2s ease-in-out infinite alternate; }
+.mv-calf .c-heel-b { transform-origin: 39px 54px; animation: calfHeelB 2.2s ease-in-out infinite alternate; }
+@keyframes calfBody { from { transform: translateY(3px); } to { transform: translateY(0); } }
+@keyframes calfLegA { from { transform: translateY(2px); } to { transform: translateY(-1px); } }
+@keyframes calfHeelA { from { transform: rotate(0deg); } to { transform: rotate(-13deg); } }
+@keyframes calfLegB { from { transform: translateY(2px); } to { transform: translateY(-1px); } }
+@keyframes calfHeelB { from { transform: rotate(0deg); } to { transform: rotate(-13deg); } }
+
+.mv-pullapart .a-arm-a { transform-origin: 35px 25px; animation: paArmA 2.8s ease-in-out infinite alternate; }
+.mv-pullapart .a-fore-a { transform-origin: 23px 25px; animation: paForeA 2.8s ease-in-out infinite alternate; }
+.mv-pullapart .a-arm-b { transform-origin: 37px 25px; animation: paArmB 2.8s ease-in-out infinite alternate; }
+.mv-pullapart .a-fore-b { transform-origin: 49px 25px; animation: paForeB 2.8s ease-in-out infinite alternate; }
+.mv-pullapart .a-band { animation: paBand 2.8s ease-in-out infinite alternate; }
+@keyframes paArmA { from { transform: rotate(0deg); } to { transform: rotate(9deg); } }
+@keyframes paForeA { from { transform: rotate(0deg); } to { transform: rotate(24deg); } }
+@keyframes paArmB { from { transform: rotate(0deg); } to { transform: rotate(-9deg); } }
+@keyframes paForeB { from { transform: rotate(0deg); } to { transform: rotate(-24deg); } }
+@keyframes paBand { from { transform: scaleX(0.88); opacity: .5; } to { transform: scaleX(1); opacity: .8; } }
+
+.mv-carry .k-body { animation: carryBob 1.9s ease-in-out infinite; }
+.mv-carry .k-arm-a { transform-origin: 35px 24px; animation: carryArmA 1.9s ease-in-out infinite alternate; }
+.mv-carry .k-arm-b { transform-origin: 37px 24px; animation: carryArmB 1.9s ease-in-out infinite alternate; }
+.mv-carry .k-leg-a { transform-origin: 36px 40px; animation: carryLegA 1.9s ease-in-out infinite alternate; }
+.mv-carry .k-shin-a { transform-origin: 42px 50px; animation: kn 1.9s ease-in-out infinite alternate; }
+.mv-carry .k-leg-b { transform-origin: 36px 40px; animation: carryLegB 1.9s ease-in-out infinite alternate; }
+.mv-carry .k-shin-b { transform-origin: 29px 51px; animation: kn 1.9s ease-in-out infinite alternate-reverse; }
+@keyframes carryBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.8px); }
+}
+@keyframes carryArmA { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes carryArmB { from { transform: rotate(3deg); } to { transform: rotate(-3deg); } }
+@keyframes carryLegA { from { transform: rotate(10deg); } to { transform: rotate(-10deg); } }
+@keyframes carryLegB { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
 
 /* ---------- 전신 근력 (바벨 스쿼트) ---------- */
 .mv-fullbody .f-body { animation: fbBody 2.8s ease-in-out infinite alternate; }
