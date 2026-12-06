@@ -564,34 +564,6 @@ function renderWeek() {
     <p class="dp-note">${note}</p>`;
 }
 
-function buildWeek(areas, maintain) {
-  const days = ['월', '화', '수', '목', '금', '토', '일'];
-  const has = id => areas.includes(id);
-  let plan;
-  if (maintain) {
-    plan = [
-      { t: '전신 근력 A', k: 'strength' },
-      { t: '유산소 25분', k: 'cardio' },
-      { t: '전신 근력 B', k: 'strength' },
-      { t: '가벼운 걷기', k: '' },
-      { t: '유산소 인터벌', k: 'cardio' },
-      { t: '근력·코어', k: 'strength' },
-      { t: '휴식', k: 'rest' },
-    ];
-  } else {
-    plan = [
-      has('lower') || has('full') ? { t: '하체 근력', k: 'strength' } : { t: '전신 근력', k: 'strength' },
-      has('abs') ? { t: '유산소 40분', k: 'cardio' } : { t: '걷기 40분', k: '' },
-      has('upper') ? { t: '상체·코어', k: 'strength' } : { t: '코어 서킷', k: 'strength' },
-      has('abs') ? { t: '유산소 30분', k: 'cardio' } : { t: '가벼운 걷기', k: '' },
-      has('lower') || has('full') ? { t: '하체·코어', k: 'strength' } : { t: '전신 근력', k: 'strength' },
-      { t: '걷기 60분', k: 'cardio' },
-      { t: '휴식', k: 'rest' },
-    ];
-  }
-  return days.map((d, i) => ({ d, ...plan[i] }));
-}
-
 function renderTable() {
   const rs = state.records;
   const rows = [
