@@ -1,7 +1,7 @@
 /* =========================================================
    1. 데이터
    ========================================================= */
-import { MOVES, moveArt } from './moves.js?v=75';
+import { MOVES, moveArt } from './moves.js?v=76';
 
 const HEIGHT_CM = 176;
 const STORE_KEY = 'inbody3d.records.v1';
@@ -441,7 +441,6 @@ function renderTips(r) {
 /* ---------- 요일별 추천 운동 (월~일 탭 메뉴 · 오늘 기본 선택) ---------- */
 const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
 const WEEK_SEQ = [1, 2, 3, 4, 5, 6, 0];          // 탭 순서: 월 → 일
-const CARDIO_IDS = ['walk', 'postmeal', 'incline', 'bike'];
 const KIND_SHORT = { strength: '근력', cardio: '유산소', walk: '걷기', rest: '휴식' };
 const KIND_BADGE = { strength: '근력', cardio: '유산소', walk: '걷기', rest: '회복' };
 
@@ -474,24 +473,37 @@ function buildWeek(ranked, maintain) {
 }
 
 /* 그 날 종류에 맞는 '지금 수치 기준' 상위 운동 3종 (순위 카드의 전체 순위 번호와 함께) */
+const MOVE_FAM = {
+  cardio: ['walk', 'postmeal', 'incline', 'bike', 'stairs'],
+  core: ['plank', 'deadbug', 'bridge'],
+  lower: ['squat', 'legpress', 'lunge', 'bridge', 'calf', 'stairs'],
+  upper: ['pulldown', 'row', 'pullapart', 'pushup', 'shoulderpress', 'carry'],
+  full: ['fullbody'],
+  light: ['postmeal', 'walk', 'calf'],
+};
+
+function dayIds(plan) {
+  if (plan.k === 'rest') return MOVE_FAM.light;
+  if (plan.k === 'cardio' || plan.k === 'walk') return MOVE_FAM.cardio;
+  const t = plan.t;
+  if (t.includes('상체') && t.includes('하체')) return [...MOVE_FAM.lower, ...MOVE_FAM.upper, ...MOVE_FAM.core];
+  if (t.includes('상체')) return [...MOVE_FAM.upper, ...MOVE_FAM.core];
+  if (t.includes('하체')) return [...MOVE_FAM.lower, ...MOVE_FAM.core];
+  if (t.includes('코어')) return [...MOVE_FAM.core, ...MOVE_FAM.lower, ...MOVE_FAM.upper];
+  return [...MOVE_FAM.full, ...MOVE_FAM.lower, ...MOVE_FAM.upper, ...MOVE_FAM.core];
+}
+
 function dayMoves(ranked, plan) {
   const rankNo = new Map(ranked.map((m, i) => [m.id, i + 1]));
-  let pool;
-  if (plan.k === 'rest') {
-    pool = ranked.filter(m => ['postmeal', 'walk', 'stairs'].includes(m.id));
-  } else if (plan.k === 'cardio' || plan.k === 'walk') {
-    pool = ranked.filter(m => CARDIO_IDS.includes(m.id) || m.id === 'stairs');
-  } else {
-    const t = plan.t;
-    let groups;
-    if (t.includes('상체')) groups = t.includes('하체') ? ['lower', 'upper', 'abs'] : ['upper', 'abs'];
-    else if (t.includes('하체')) groups = ['lower', 'abs'];
-    else if (t.includes('코어')) groups = ['abs', 'upper', 'lower'];
-    else groups = ['full', 'lower', 'upper', 'abs'];
-    pool = ranked.filter(m => groups.includes(m.grp));
-    if (pool.length < 3) pool = [...pool, ...ranked.filter(m => !pool.includes(m))];
+  const ids = new Set(dayIds(plan));
+  // 순위표 순서 그대로 → 그 날 종류 안에서 지금 수치 기준 상위 3종
+  const pick = ranked.filter(m => ids.has(m.id)).slice(0, 3);
+  if (pick.length < 3) {
+    const rest = ranked.filter(m => !pick.includes(m));
+    pick.push(...rest.slice(0, 3 - pick.length));
+    pick.sort((a, b) => rankNo.get(a.id) - rankNo.get(b.id));
   }
-  return pool.slice(0, 3).map(mv => ({ mv, n: rankNo.get(mv.id) }));
+  return pick.map(mv => ({ mv, n: rankNo.get(mv.id) }));
 }
 
 function renderWeek() {
