@@ -471,6 +471,10 @@ const VIDEO_MOVES = {
   pushup: 'assets/moves/pushup.mp4',
   shoulderpress: 'assets/moves/shoulderpress.mp4',
   plank: 'assets/moves/plank.mp4',
+  deadbug: 'assets/moves/deadbug.mp4',
+  fullbody: 'assets/moves/fullbody.mp4',
+  bridge: 'assets/moves/bridge.mp4',
+  pullapart: 'assets/moves/pullapart.mp4',
 };
 
 const moveArt = id => VIDEO_MOVES[id]
