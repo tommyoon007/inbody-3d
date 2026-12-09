@@ -1,4 +1,4 @@
-const CACHE = 'inbody3d-v20';
+const CACHE = 'inbody3d-v21';
 const IMG = [
   './assets/body-current.webp',
   './assets/body-goal.webp',
@@ -21,6 +21,7 @@ const IMG = [
   './assets/moves/fullbody.webp',
   './assets/moves/bridge.webp',
   './assets/moves/pullapart.webp',
+  './assets/moves/carry.webp',
 ];
 
 self.addEventListener('install', e => {
