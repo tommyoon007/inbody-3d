@@ -476,6 +476,7 @@ const VIDEO_MOVES = {
   bridge: 'assets/moves/bridge.mp4',
   pullapart: 'assets/moves/pullapart.mp4',
   carry: 'assets/moves/carry.mp4',
+  calf: 'assets/moves/calf.mp4',
 };
 
 const moveArt = id => VIDEO_MOVES[id]
