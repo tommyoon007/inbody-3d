@@ -1,7 +1,7 @@
 /* =========================================================
    1. 데이터
    ========================================================= */
-import { MOVES, moveArt } from './moves.js?v=77';
+import { MOVES, moveArt } from './moves.js?v=78';
 
 const HEIGHT_CM = 176;
 const STORE_KEY = 'inbody3d.records.v1';
@@ -388,7 +388,7 @@ function rankItem(mv, i, prevRank) {
   return `
     <div class="move rank-item ${tier}" role="button" tabindex="0" data-move="${mv.id}" data-name="${mv.name}" data-reps="${mv.reps}" aria-label="${n}순위 ${mv.name} — 동작 크게 보기">
       <div class="rank-no"><b>${n}</b><span>순위</span></div>
-      <div class="move-art rank-art">${moveArt(mv.id)}</div>
+      <div class="move-art rank-art">${moveArt(mv.id, true)}</div>
       <div class="rank-body">
         <div class="rank-head"><span class="move-name">${mv.name}</span>${delta}</div>
         <div class="rank-line">
@@ -402,6 +402,31 @@ function rankItem(mv, i, prevRank) {
         <svg viewBox="0 0 16 16" fill="none" stroke="rgba(46,230,168,0.95)" stroke-width="1.7" stroke-linecap="round"><circle cx="6.6" cy="6.6" r="4.3"/><path d="M9.9 9.9l3.5 3.5"/></svg>
       </span>
     </div>`;
+}
+
+/* 순위 카드 영상 지연 재생(v78): 카드에 보일 때만 mp4를 내려받아 재생하고,
+   화면 밖으로 나가면 잠시 멈춘다. 모달 영상은 moveArt(id) 그대로 즉시 재생 */
+let lazyVideoObserver = null;
+function observeLazyVideos(root) {
+  if (!root) return;
+  if (lazyVideoObserver) lazyVideoObserver.disconnect();
+  lazyVideoObserver = null;
+  const vids = [...root.querySelectorAll('video.mv-lazy')];
+  if (!vids.length) return;
+  const play = v => {
+    if (!v.getAttribute('src')) v.src = v.dataset.src;
+    const p = v.play();
+    if (p && p.catch) p.catch(() => {});
+  };
+  if (!('IntersectionObserver' in window)) { vids.forEach(play); return; }
+  lazyVideoObserver = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      const v = en.target;
+      if (en.isIntersecting) play(v);
+      else if (!v.paused) v.pause();
+    });
+  }, { rootMargin: '80px 0px', threshold: 0.01 });
+  vids.forEach(v => lazyVideoObserver.observe(v));
 }
 
 function renderTips(r) {
@@ -429,6 +454,7 @@ function renderTips(r) {
   $('#tips-lead').innerHTML = lead;
 
   $('#tips-list').innerHTML = ranked.map((mv, i) => rankItem(mv, i, prevRank)).join('');
+  observeLazyVideos($('#tips-list'));
 
   const topGrp = maintain ? 'full' : ranked[0].grp;
   $('#tips-notes').innerHTML = `<ul class="tip-notes">${(AREA_NOTES[topGrp] || [])
@@ -733,7 +759,10 @@ function renderChart() {
     const dot = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${last ? 4.4 : 3.4}" fill="#0d1219" stroke="#2ee6a8" stroke-width="2.2"/>` +
       (last ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8.5" fill="#2ee6a8" opacity=".14"/>` : '');
     const vx = Math.min(W - 12, Math.max(12, x));
-    const label = `<text x="${vx.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${last ? '#2ee6a8' : '#e9eef5'}">${digits(m.get(r))}</text>`;
+    /* 첫 점이 최상단 눈금 부근이면 점 위 라벨이 y축 눈금과 겹친다 → 점 아래로 내려 그린다 (v78) */
+    const dropBelow = i === 0 && n > 1 && (y - padT) < 26;
+    const labelY = dropBelow ? y + 14.5 : y - 9;
+    const label = `<text x="${vx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${last ? '#2ee6a8' : '#e9eef5'}">${digits(m.get(r))}</text>`;
     const dx = anchor === 'start' ? Math.max(padL, x) : (anchor === 'end' ? Math.min(W - padR, x) : x);
     const dt = `<text x="${dx.toFixed(1)}" y="${H - 8}" text-anchor="${anchor}" font-size="9.5" fill="#8c9aad">${shortDate(r)}</text>`;
     return dot + label + dt;
@@ -815,6 +844,13 @@ function refreshUI() {
   $('#compare-range').textContent =
     `${fmt(state.records[0].weight)}kg · ${fmt(state.records[0].bodyFatPct)}% → ` +
     `${fmt(state.records[state.records.length - 1].weight)}kg · ${fmt(state.records[state.records.length - 1].bodyFatPct)}%`;
+  /* 비교 카드 태그(비포/애프터)는 하드코딩 대신 목표 직전 마지막 실측 · 목표값으로 갱신 (v78) */
+  const measured = state.records.filter(r => !r.goal);
+  const goal = state.records.find(r => r.goal);
+  const before = measured[measured.length - 1];
+  const after = goal || state.records[state.records.length - 1];
+  if ($('#tag-before') && before) $('#tag-before').innerHTML = `비포 ${fmt(before.weight)}kg <em>→</em>`;
+  if ($('#tag-after') && after) $('#tag-after').innerHTML = `<em>←</em> 애프터 ${fmt(after.weight)}kg`;
 }
 /* ---- compare slider (드래그 방향 = 드러나는 체형) ---- */
 function initCompare() {
@@ -928,6 +964,8 @@ function switchMode(mode) {
   state.mode = mode;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === mode));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${mode}`));
+  /* 탭을 바꾸면 중간이 아니라 새 화면 맨 위부터 열리게 (v78) */
+  window.scrollTo({ top: 0 });
 }
 
 function toast(msg) {
@@ -980,6 +1018,14 @@ function initSheet() {
       toast('측정일·체중·골격근량·체지방률은 꼭 필요합니다');
       return;
     }
+    /* 비워 둔 항목은 화면 수치가 추정 계산되므로 data.json 기록처럼 "추정" 배지를 붙인다 (v78) */
+    rec.estimated = {
+      bodyFatMass: rec.bodyFatMass == null,
+      bmi: rec.bmi == null,
+      score: rec.score == null,
+      waistRatio: rec.waistRatio == null,
+      visceralFat: rec.visceralFat == null,
+    };
     const local = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
     local.push(rec);
     localStorage.setItem(STORE_KEY, JSON.stringify(local));

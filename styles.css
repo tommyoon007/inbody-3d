@@ -646,7 +646,7 @@ body.modal-open { overflow: hidden; }
 .chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .chart-head h3 { margin: 0; font-size: 13px; letter-spacing: -0.3px; }
 .chart-tabs {
-  display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none;
+  display: flex; flex-wrap: wrap; gap: 5px; overflow-x: visible;
   margin: 0 -1px 8px; padding-bottom: 1px;
 }
 .chart-tabs::-webkit-scrollbar { display: none; }

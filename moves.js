@@ -479,9 +479,15 @@ const VIDEO_MOVES = {
   calf: 'assets/moves/calf.mp4',
 };
 
-const moveArt = id => VIDEO_MOVES[id]
-  ? `<video class="mv-vid" src="${VIDEO_MOVES[id]}" poster="assets/moves/${id}.webp" ` +
-    `autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>`
+/* lazy=true(순위 카드): 영상은 data-src에만 두고 받지 않는다. poster(webp)만 먼저 보여 주고
+   app.js의 IntersectionObserver가 화면에 들어올 때 data-src → src로 바꿔 재생한다(v78).
+   lazy=false(기본 · 모달): 지금처럼 바로 로드·자동재생 */
+const moveArt = (id, lazy = false) => VIDEO_MOVES[id]
+  ? (lazy
+    ? `<video class="mv-vid mv-lazy" data-src="${VIDEO_MOVES[id]}" poster="assets/moves/${id}.webp" ` +
+      `muted loop playsinline preload="none" aria-hidden="true"></video>`
+    : `<video class="mv-vid" src="${VIDEO_MOVES[id]}" poster="assets/moves/${id}.webp" ` +
+      `autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>`)
   : (MOVES[id] || '');
 
 export { MOVES, VIDEO_MOVES, moveArt };
