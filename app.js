@@ -5,8 +5,6 @@ import { MOVES, moveArt } from './moves.js?v=78';
 
 const HEIGHT_CM = 176;
 const STORE_KEY = 'inbody3d.records.v1';
-const IMG_SOURCE_DATE = '2026-11-26'; // assets/body-current.webp 를 만든 측정일
-const IMG_SOURCE_SHORT = '11/26';
 
 const state = {
   mode: 'model',
@@ -78,18 +76,38 @@ function defaultIndex() {
   return Math.max(0, state.records.length - 1);
 }
 
-/* fIndex 위치에 따라 목표 이미지를 얼마나 덮을지(0~1) */
-function figureProgress(fIndex) {
-  const gi = goalIndex();
-  if (gi < 1) return 0;
-  const from = gi - 1;            // 목표 바로 앞 기록(마지막 실측)
-  return clamp((fIndex - from) / (gi - from), 0, 1);
+/* 체형 이미지 레이어: 기록에 img가 있는 실측(11/26·12/27 …) → 목표 순서.
+   img가 없는 기록은 가장 가까운(이전) 레이어 이미지를 그대로 보여 준다. */
+function figureStops() {
+  const stops = [];
+  state.records.forEach((r, i) => {
+    if (r.goal) stops.push({ i, src: 'assets/body-goal.webp' });
+    else if (r.img) stops.push({ i, src: r.img });
+  });
+  return stops;
+}
+
+/* 레이어별 opacity(0~1): 0번(가장 오래된 이미지)은 항상 1,
+   k번 레이어는 stops[k-1] → stops[k] 구간에서 0→1로 겹쳐진다 */
+function figureOpacities(fIndex) {
+  const stops = figureStops();
+  if (stops.length < 2) return stops.map(() => 0);
+  return stops.map((s, k) => {
+    if (k === 0) return 1;
+    const a = stops[k - 1];
+    return clamp((fIndex - a.i) / (s.i - a.i), 0, 1);
+  });
 }
 
 function applyFigure(fIndex) {
-  const t = figureProgress(fIndex);
-  const goal = $('#figure-goal');
-  if (goal) goal.style.opacity = t.toFixed(3);
+  const stops = figureStops();
+  const ops = figureOpacities(fIndex);
+  [...document.querySelectorAll('.figure-img')].forEach((el, k) => {
+    if (k >= stops.length) { el.style.opacity = '0'; return; }
+    if (el.getAttribute('src') !== stops[k].src) el.src = stops[k].src;
+    el.style.opacity = ops[k].toFixed(3);
+  });
+  const t = ops.length ? ops[ops.length - 1] : 0;
   const stage = $('#stage');
   if (stage) stage.dataset.phase = t <= 0.001 ? 'before' : (t >= 0.999 ? 'goal' : 'morph');
   const hint = $('#figure-hint');
@@ -792,17 +810,23 @@ function renderChart() {
   }
 }
 
+/* 날짜별 카드 이미지: 그 기록에 img가 있으면 자기 이미지, 없으면 이미지가 있는 첫 기록의 이미지로 표현 */
+function galleryImgOf(r) {
+  if (r.goal) return { src: 'assets/body-goal.webp', caption: '목표 체형 이미지' };
+  if (r.img) return { src: r.img, caption: '실제 측정 기반 체형 이미지' };
+  const ref = state.records.find(x => !x.goal && x.img);
+  if (!ref) return { src: 'assets/body-current.webp', caption: '' };
+  return { src: ref.img, caption: `${shortDate(ref)} 체형 이미지로 표현` };
+}
+
 function renderGallery() {
   const rs = state.records;
   $('#card-count').textContent = `${rs.length}개`;
   $('#gallery').innerHTML = rs.map((r, i) => {
     const isGoal = !!r.goal;
-    const src = isGoal ? 'assets/body-goal.webp' : 'assets/body-current.webp';
-    let caption = '';
-    if (!isGoal) caption = (r.date || '') === IMG_SOURCE_DATE
-      ? '실제 측정 기반 체형 이미지'
-      : `${IMG_SOURCE_SHORT} 체형 이미지로 표현`;
-    if (isGoal) caption = '목표 체형 이미지';
+    const gi = galleryImgOf(r);
+    const src = gi.src;
+    let caption = gi.caption;
     if (r.local) caption = '이미지 없음 · 수치만 기록';
     return `<div class="g-card">
       <div class="g-thumb">${r.local
@@ -914,7 +938,8 @@ function play() {
   // 0부터 시작해서 마지막까지 (모습이 바뀌지 않는 구간은 짧게)
   const seq = [];
   for (let i = 0; i < n - 1; i++) {
-    const moving = Math.abs(figureProgress(i + 1) - figureProgress(i)) > 0.01;
+    const a = figureOpacities(i), b = figureOpacities(i + 1);
+    const moving = a.some((v, k) => Math.abs((b[k] ?? 0) - v) > 0.01);
     seq.push({ from: i, to: i + 1, dur: moving ? 2600 : 700, hold: moving ? 1000 : 350 });
   }
   let p = 0, t0 = performance.now();

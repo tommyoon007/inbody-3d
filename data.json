@@ -2,7 +2,7 @@
   "profile": {
     "name": "윤홍기",
     "height": 176,
-    "updated": "2026-11-26"
+    "updated": "2026-12-27"
   },
   "records": [
     {
@@ -51,7 +51,23 @@
       "score": 68,
       "waistRatio": 0.99,
       "visceralFat": 11,
-      "bmr": 1679
+      "bmr": 1679,
+      "img": "assets/body-2026-11-26.webp"
+    },
+    {
+      "id": "2026-12-27",
+      "date": "2026-12-27",
+      "label": "4차 측정",
+      "weight": 84.8,
+      "skeletalMuscle": 33.9,
+      "bodyFatMass": 24.5,
+      "bodyFatPct": 28.9,
+      "bmi": 27.4,
+      "score": 69,
+      "waistRatio": 0.99,
+      "visceralFat": 11,
+      "bmr": 1673,
+      "img": "assets/body-current.webp"
     },
     {
       "id": "goal",

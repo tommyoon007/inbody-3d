@@ -457,6 +457,11 @@ input[type="range"]::-moz-range-thumb {
 .cmp-table td.goal { color: var(--mint); font-weight: 700; }
 .cmp-table .delta-good { color: var(--mint); font-size: 10.5px; }
 .cmp-table .delta-bad { color: var(--coral); font-size: 10.5px; }
+/* 측정 기록이 늘어 7열이 되어도 좁은 폰 화면에서 '변화' 열까지 한눈에 보이게 (v76) */
+@media (max-width: 400px) {
+  .cmp-table { font-size: 11px; }
+  .cmp-table th, .cmp-table td { padding: 8px 4px; }
+}
 
 /* gallery cards */
 .gallery { display: grid; gap: 10px; }

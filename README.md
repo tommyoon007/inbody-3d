@@ -51,19 +51,21 @@ GitHub Pages: https://tommyoon007.github.io/inbody-3d/
 ```
 
 - 측정되지 않은 항목은 `null`로 두면 체지방률로 추정합니다 (`estimated` 플래그를 두면 화면에 "추정"으로 표시).
+- 그 측정에 맞춰 새 체형 이미지를 만들었다면 기록에 `"img": "assets/body-2026-12-27.webp"`처럼 이미지를 지정합니다(그 기록의 시뮬레이터 레이어·갤러리 카드에 그 이미지가 붙고, 지정하지 않은 옛 기록은 이미지가 있는 첫 기록의 이미지로 표현됩니다).
 - 목표 프리뷰는 `"goal": true` 항목으로, 항상 타임라인 마지막에 놓입니다.
 - 앱에서 직접 추가한 기록은 기기 `localStorage`에 저장되며, `JSON 내보내기`로 받은 파일을 `data.json`에 합치면 모든 기기에 반영됩니다.
 
 ## 이미지 변신 규칙
 
-- 타임라인의 마지막 실측 기록까지는 `assets/body-current.webp`, 마지막 실측 → 목표 구간에서 `assets/body-goal.webp`가 슬라이더 값에 따라 opacity로 겹쳐집니다 (`app.js`의 `figureProgress()`).
-- 두 이미지는 같은 프레임(900×1350)으로 만들어져 있어 인물 위치가 일치하고, 그래서 크로스페이드가 자연스러운 변신처럼 보입니다.
-- 새 체형 이미지를 만들면 같은 크기(900×1350)·구도로 `assets/body-current.webp`(또는 `body-goal.webp`)를 교체하면 됩니다. 원본 PNG를 WebP로 바꾸려면 `python3 -c "from PIL import Image; Image.open('assets/body-current.png').save('assets/body-current.webp','WEBP',quality=92,method=6)"`. 이미지를 교체하면 `index.html`의 `styles.css`·`app.js` 쿼리 버전과 `sw.js`의 `CACHE` 버전을 올려 캐시를 무효화합니다.
-- 원본 `assets/body-current.png`·`body-goal.png`는 보관용(사이트는 WebP 사용, 두 파일 합계 약 2.6MB → WebP 약 130KB).
+- 기록에 `img`가 있는 실측 기록마다 이미지 레이어가 하나씩 있고, 목표 이미지가 맨 위 레이어입니다. 슬라이더 값이 이전 레이어 → 다음 레이어 구간을 지나면 두 이미지가 opacity로 크로스페이드됩니다 (`app.js`의 `figureStops()`·`figureOpacities()`). 예: 9/21·10/26 → 11/26 이미지, 11/26 ↔ 12/27 사이는 11/26 이미지 → 12/27 이미지, 12/27 → 목표 구간은 12/27 이미지 → `body-goal.webp`.
+- 모든 이미지는 같은 프레임(900×1350)으로 만들어져 있어 인물 위치가 일치하고, 그래서 크로스페이드가 자연스러운 변신처럼 보입니다.
+- 새 체형 이미지를 만들면 같은 크기(900×1350)·구도로 `assets/body-current.webp`(또는 `body-goal.webp`)를 교체하고, 직전 측정 이미지는 `assets/body-YYYY-MM-DD.webp`로 남겨 둡니다. 원본 PNG를 WebP로 바꾸려면 `python3 -c "from PIL import Image; Image.open('assets/body-current.png').save('assets/body-current.webp','WEBP',quality=92,method=6)"`. 이미지를 교체하면 `index.html`의 `styles.css`·`app.js` 쿼리 버전과 `sw.js`의 `CACHE` 버전을 올려 캐시를 무효화합니다.
+- 원본 `assets/body-current.png`·`body-goal.png`·`body-2026-11-26.png`는 보관용(사이트는 WebP 사용).
 
 ## 파일
 
-- `assets/body-current.webp` — 실측 체형 이미지 (11/26 측정 85.6kg · 29.2% 기준, 원본 `body-current.png`). 새 측정이 쌓여도 새 이미지를 만들기 전까지는 이 이미지를 그대로 씁니다.
+- `assets/body-current.webp` — 최신 실측 체형 이미지 (12/27 측정 84.8kg · 28.9% 기준, 원본 `body-current.png`). 새 측정이 쌓여도 새 이미지를 만들기 전까지는 이 이미지를 그대로 씁니다.
+- `assets/body-2026-11-26.webp` — 11/26 측정(85.6kg · 29.2%) 체형 이미지 (원본 `body-2026-11-26.png`). 12/27 이미지와 비교용으로 보존.
 - `assets/body-goal.webp` — 목표 체형(75.0kg · 17.5%) 이미지 (원본 `body-goal.png`)
 - `index.html`, `app.js`, `styles.css` — 화면·변신 로직·스타일 (외부 라이브러리 없음)
 - `moves.js` — 운동 동작 일러스트 SVG 모음 (`app.js`에서 `import { MOVES }`)
